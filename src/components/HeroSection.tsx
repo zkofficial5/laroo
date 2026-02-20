@@ -1,35 +1,45 @@
-import { useState, useEffect } from 'react';
-import { motion, AnimatePresence } from 'framer-motion';
-import { ArrowRight, ChevronLeft, ChevronRight } from 'lucide-react';
+import { useState, useEffect } from "react";
+import { motion, AnimatePresence } from "framer-motion";
+import { ArrowRight, ChevronLeft, ChevronRight } from "lucide-react";
+import { useNavigate } from "react-router-dom";
+import { useAuth } from "@/contexts/AuthContext";
 
 const slides = [
   {
     id: 1,
-    title: 'Elevate Your Style',
-    subtitle: 'Premium Collection 2024',
-    description: 'Discover curated pieces that define modern luxury. Crafted for those who appreciate the extraordinary.',
-    cta: 'Explore Collection',
-    image: 'https://images.unsplash.com/photo-1441986300917-64674bd600d8?w=1920&q=80',
+    title: "Elevate Your Style",
+    subtitle: "Premium Collection 2024",
+    description:
+      "Discover curated pieces that define modern luxury. Crafted for those who appreciate the extraordinary.",
+    cta: "Explore Collection",
+    image:
+      "https://images.unsplash.com/photo-1441986300917-64674bd600d8?w=1920&q=80",
   },
   {
     id: 2,
-    title: 'Tech Redefined',
-    subtitle: 'Next-Gen Electronics',
-    description: 'Experience innovation at its finest. The latest in cutting-edge technology awaits.',
-    cta: 'Shop Electronics',
-    image: 'https://images.unsplash.com/photo-1468495244123-6c6c332eeece?w=1920&q=80',
+    title: "Tech Redefined",
+    subtitle: "Next-Gen Electronics",
+    description:
+      "Experience innovation at its finest. The latest in cutting-edge technology awaits.",
+    cta: "Shop Electronics",
+    image:
+      "https://images.unsplash.com/photo-1468495244123-6c6c332eeece?w=1920&q=80",
   },
   {
     id: 3,
-    title: 'Home Essentials',
-    subtitle: 'Refined Living',
-    description: 'Transform your space with our exclusive home collection. Where comfort meets elegance.',
-    cta: 'View Collection',
-    image: 'https://images.unsplash.com/photo-1616486338812-3dadae4b4ace?w=1920&q=80',
+    title: "Home Essentials",
+    subtitle: "Refined Living",
+    description:
+      "Transform your space with our exclusive home collection. Where comfort meets elegance.",
+    cta: "View Collection",
+    image:
+      "https://images.unsplash.com/photo-1616486338812-3dadae4b4ace?w=1920&q=80",
   },
 ];
 
 export const HeroSection = () => {
+  const { isAuthenticated } = useAuth();
+  const navigate = useNavigate();
   const [currentSlide, setCurrentSlide] = useState(0);
   const [direction, setDirection] = useState(0);
 
@@ -51,9 +61,18 @@ export const HeroSection = () => {
     setCurrentSlide((prev) => (prev + 1) % slides.length);
   };
 
+  const handleCTAClick = () => {
+    if (!isAuthenticated) {
+      navigate("/login");
+    } else {
+      // Navigate to shop/collection page
+      navigate("/");
+    }
+  };
+
   const slideVariants = {
     enter: (direction: number) => ({
-      x: direction > 0 ? '100%' : '-100%',
+      x: direction > 0 ? "100%" : "-100%",
       opacity: 0,
     }),
     center: {
@@ -61,7 +80,7 @@ export const HeroSection = () => {
       opacity: 1,
     },
     exit: (direction: number) => ({
-      x: direction < 0 ? '100%' : '-100%',
+      x: direction < 0 ? "100%" : "-100%",
       opacity: 0,
     }),
   };
@@ -78,7 +97,7 @@ export const HeroSection = () => {
           animate="center"
           exit="exit"
           transition={{
-            x: { type: 'spring', stiffness: 300, damping: 30 },
+            x: { type: "spring", stiffness: 300, damping: 30 },
             opacity: { duration: 0.4 },
           }}
           className="absolute inset-0"
@@ -104,7 +123,7 @@ export const HeroSection = () => {
               exit={{ opacity: 0, y: -30 }}
               transition={{ duration: 0.5 }}
             >
-              <motion.span 
+              <motion.span
                 className="inline-block px-4 py-1.5 mb-6 rounded-full bg-primary/10 border border-primary/20 text-primary text-sm font-medium"
                 initial={{ opacity: 0, scale: 0.9 }}
                 animate={{ opacity: 1, scale: 1 }}
@@ -112,8 +131,8 @@ export const HeroSection = () => {
               >
                 {slides[currentSlide].subtitle}
               </motion.span>
-              
-              <motion.h1 
+
+              <motion.h1
                 className="text-5xl md:text-6xl lg:text-7xl font-bold mb-6 leading-tight"
                 initial={{ opacity: 0, y: 20 }}
                 animate={{ opacity: 1, y: 0 }}
@@ -121,8 +140,8 @@ export const HeroSection = () => {
               >
                 {slides[currentSlide].title}
               </motion.h1>
-              
-              <motion.p 
+
+              <motion.p
                 className="text-lg md:text-xl text-muted-foreground mb-8 max-w-lg"
                 initial={{ opacity: 0, y: 20 }}
                 animate={{ opacity: 1, y: 0 }}
@@ -130,7 +149,7 @@ export const HeroSection = () => {
               >
                 {slides[currentSlide].description}
               </motion.p>
-              
+
               <motion.div
                 className="flex flex-wrap gap-4"
                 initial={{ opacity: 0, y: 20 }}
@@ -138,14 +157,18 @@ export const HeroSection = () => {
                 transition={{ delay: 0.5 }}
               >
                 <motion.button
-                  whileHover={{ scale: 1.02, boxShadow: '0 0 40px -10px hsl(35 100% 55% / 0.5)' }}
+                  onClick={handleCTAClick}
+                  whileHover={{
+                    scale: 1.02,
+                    boxShadow: "0 0 40px -10px hsl(35 100% 55% / 0.5)",
+                  }}
                   whileTap={{ scale: 0.98 }}
                   className="group px-8 py-4 bg-primary text-primary-foreground rounded-xl font-semibold flex items-center gap-3 transition-all"
                 >
                   {slides[currentSlide].cta}
                   <ArrowRight className="w-5 h-5 group-hover:translate-x-1 transition-transform" />
                 </motion.button>
-                
+
                 <motion.button
                   whileHover={{ scale: 1.02 }}
                   whileTap={{ scale: 0.98 }}
@@ -169,7 +192,7 @@ export const HeroSection = () => {
         >
           <ChevronLeft className="w-5 h-5" />
         </motion.button>
-        
+
         <div className="flex gap-2">
           {slides.map((_, idx) => (
             <button
@@ -179,14 +202,14 @@ export const HeroSection = () => {
                 setCurrentSlide(idx);
               }}
               className={`h-2 rounded-full transition-all duration-300 ${
-                idx === currentSlide 
-                  ? 'w-8 bg-primary' 
-                  : 'w-2 bg-foreground/30 hover:bg-foreground/50'
+                idx === currentSlide
+                  ? "w-8 bg-primary"
+                  : "w-2 bg-foreground/30 hover:bg-foreground/50"
               }`}
             />
           ))}
         </div>
-        
+
         <motion.button
           whileHover={{ scale: 1.1 }}
           whileTap={{ scale: 0.9 }}

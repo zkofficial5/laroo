@@ -1,33 +1,38 @@
-import { useState } from 'react';
-import { motion } from 'framer-motion';
-import { Link } from 'react-router-dom';
-import { Eye, EyeOff, Mail, Lock, Loader2 } from 'lucide-react';
-import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
-import { Checkbox } from '@/components/ui/checkbox';
-import { Label } from '@/components/ui/label';
+import { useState } from "react";
+import { motion } from "framer-motion";
+import { Link, useNavigate } from "react-router-dom";
+import { Eye, EyeOff, Mail, Lock, Loader2 } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Checkbox } from "@/components/ui/checkbox";
+import { Label } from "@/components/ui/label";
+import { useAuth } from "@/contexts/AuthContext";
 
 const Login = () => {
+  const navigate = useNavigate();
+  const { login } = useAuth();
   const [showPassword, setShowPassword] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
   const [formData, setFormData] = useState({
-    email: '',
-    password: '',
+    email: "",
+    password: "",
     rememberMe: false,
   });
-  const [errors, setErrors] = useState<{ email?: string; password?: string }>({});
+  const [errors, setErrors] = useState<{ email?: string; password?: string }>(
+    {},
+  );
 
   const validateForm = () => {
     const newErrors: { email?: string; password?: string } = {};
     if (!formData.email) {
-      newErrors.email = 'Email is required';
+      newErrors.email = "Email is required";
     } else if (!/\S+@\S+\.\S+/.test(formData.email)) {
-      newErrors.email = 'Invalid email format';
+      newErrors.email = "Invalid email format";
     }
     if (!formData.password) {
-      newErrors.password = 'Password is required';
+      newErrors.password = "Password is required";
     } else if (formData.password.length < 6) {
-      newErrors.password = 'Password must be at least 6 characters';
+      newErrors.password = "Password must be at least 6 characters";
     }
     setErrors(newErrors);
     return Object.keys(newErrors).length === 0;
@@ -38,10 +43,28 @@ const Login = () => {
     if (!validateForm()) return;
 
     setIsLoading(true);
-    // Simulate API call
-    await new Promise((resolve) => setTimeout(resolve, 1500));
+    try {
+      const data = await login(formData.email, formData.password);
+
+      if (data.success) {
+        // AuthContext already saved token and user
+        // Just redirect based on role
+        if (data.user.role === "admin") {
+          navigate("/admin");
+        } else if (data.user.role === "vendor") {
+          navigate("/vendor");
+        } else {
+          navigate("/");
+        }
+      } else {
+        setErrors({ email: data.message || "Login failed" });
+      }
+    } catch (error) {
+      setErrors({
+        email: "Connection error. Make sure backend is running on port 8000.",
+      });
+    }
     setIsLoading(false);
-    console.log('Login:', formData);
   };
 
   return (
@@ -66,7 +89,9 @@ const Login = () => {
         >
           <Link to="/" className="inline-flex items-center gap-2">
             <div className="w-12 h-12 rounded-xl bg-gradient-coral flex items-center justify-center">
-              <span className="text-primary-foreground font-bold text-2xl">L</span>
+              <span className="text-primary-foreground font-bold text-2xl">
+                L
+              </span>
             </div>
             <span className="text-2xl font-semibold tracking-tight">
               LUXE<span className="text-primary">.</span>
@@ -82,8 +107,22 @@ const Login = () => {
           className="bg-card border border-border rounded-2xl p-8 shadow-lg"
         >
           <div className="text-center mb-8">
-            <h1 className="text-2xl font-bold text-foreground mb-2">Welcome Back</h1>
-            <p className="text-muted-foreground">Sign in to your account to continue</p>
+            <h1 className="text-2xl font-bold text-foreground mb-2">
+              Welcome Back
+            </h1>
+            <p className="text-muted-foreground">
+              Sign in to your account to continue
+            </p>
+          </div>
+
+          {/* Test Accounts */}
+          <div className="mb-6 p-4 bg-muted/50 rounded-lg">
+            <p className="text-xs font-medium mb-2">Test Accounts:</p>
+            <div className="space-y-1 text-xs text-muted-foreground">
+              <p>Customer: customer@luxe.com / password123</p>
+              <p>Vendor: vendor1@luxe.com / password123</p>
+              <p>Admin: admin@luxe.com / password123</p>
+            </div>
           </div>
 
           <form onSubmit={handleSubmit} className="space-y-5">
@@ -96,9 +135,11 @@ const Login = () => {
                   id="email"
                   type="email"
                   placeholder="Enter your email"
-                  className={`pl-10 h-12 ${errors.email ? 'border-destructive' : ''}`}
+                  className={`pl-10 h-12 ${errors.email ? "border-destructive" : ""}`}
                   value={formData.email}
-                  onChange={(e) => setFormData({ ...formData, email: e.target.value })}
+                  onChange={(e) =>
+                    setFormData({ ...formData, email: e.target.value })
+                  }
                 />
               </div>
               {errors.email && (
@@ -113,18 +154,24 @@ const Login = () => {
                 <Lock className="absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5 text-muted-foreground" />
                 <Input
                   id="password"
-                  type={showPassword ? 'text' : 'password'}
+                  type={showPassword ? "text" : "password"}
                   placeholder="Enter your password"
-                  className={`pl-10 pr-10 h-12 ${errors.password ? 'border-destructive' : ''}`}
+                  className={`pl-10 pr-10 h-12 ${errors.password ? "border-destructive" : ""}`}
                   value={formData.password}
-                  onChange={(e) => setFormData({ ...formData, password: e.target.value })}
+                  onChange={(e) =>
+                    setFormData({ ...formData, password: e.target.value })
+                  }
                 />
                 <button
                   type="button"
                   onClick={() => setShowPassword(!showPassword)}
                   className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground transition-colors"
                 >
-                  {showPassword ? <EyeOff className="w-5 h-5" /> : <Eye className="w-5 h-5" />}
+                  {showPassword ? (
+                    <EyeOff className="w-5 h-5" />
+                  ) : (
+                    <Eye className="w-5 h-5" />
+                  )}
                 </button>
               </div>
               {errors.password && (
@@ -146,7 +193,10 @@ const Login = () => {
                   Remember me
                 </Label>
               </div>
-              <Link to="/forgot-password" className="text-sm text-primary hover:underline">
+              <Link
+                to="/forgot-password"
+                className="text-sm text-primary hover:underline"
+              >
                 Forgot Password?
               </Link>
             </div>
@@ -163,7 +213,7 @@ const Login = () => {
                   Signing in...
                 </>
               ) : (
-                'Sign In'
+                "Sign In"
               )}
             </Button>
           </form>
@@ -174,7 +224,9 @@ const Login = () => {
               <div className="w-full border-t border-border" />
             </div>
             <div className="relative flex justify-center text-xs uppercase">
-              <span className="bg-card px-3 text-muted-foreground">Or continue with</span>
+              <span className="bg-card px-3 text-muted-foreground">
+                Or continue with
+              </span>
             </div>
           </div>
 
@@ -202,7 +254,11 @@ const Login = () => {
               Google
             </Button>
             <Button variant="outline" className="h-12">
-              <svg className="w-5 h-5 mr-2" fill="currentColor" viewBox="0 0 24 24">
+              <svg
+                className="w-5 h-5 mr-2"
+                fill="currentColor"
+                viewBox="0 0 24 24"
+              >
                 <path d="M24 12.073c0-6.627-5.373-12-12-12s-12 5.373-12 12c0 5.99 4.388 10.954 10.125 11.854v-8.385H7.078v-3.47h3.047V9.43c0-3.007 1.792-4.669 4.533-4.669 1.312 0 2.686.235 2.686.235v2.953H15.83c-1.491 0-1.956.925-1.956 1.874v2.25h3.328l-.532 3.47h-2.796v8.385C19.612 23.027 24 18.062 24 12.073z" />
               </svg>
               Facebook
@@ -211,8 +267,11 @@ const Login = () => {
 
           {/* Register Link */}
           <p className="text-center mt-8 text-sm text-muted-foreground">
-            Don't have an account?{' '}
-            <Link to="/register" className="text-primary hover:underline font-medium">
+            Don't have an account?{" "}
+            <Link
+              to="/register"
+              className="text-primary hover:underline font-medium"
+            >
               Create account
             </Link>
           </p>
