@@ -21,6 +21,7 @@ interface AuthContextType {
   token: string | null;
   login: (email: string, password: string) => Promise<any>;
   logout: () => void;
+  updateUser: (userData: User) => void; // ← NEW: Added this
   isAuthenticated: boolean;
   isLoading: boolean;
 }
@@ -69,6 +70,12 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
     });
   };
 
+  // ← NEW: Update user data (for profile updates)
+  const updateUser = (userData: User) => {
+    setUser(userData);
+    localStorage.setItem("user", JSON.stringify(userData));
+  };
+
   return (
     <AuthContext.Provider
       value={{
@@ -76,6 +83,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
         token,
         login,
         logout,
+        updateUser, // ← NEW: Added this to the provider
         isAuthenticated: !!token,
         isLoading,
       }}

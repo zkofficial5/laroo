@@ -12,6 +12,7 @@ import {
   Gift,
 } from "lucide-react";
 import { useAuth } from "@/contexts/AuthContext";
+import { api } from "@/lib/api";
 
 import { Navbar } from "@/components/Navbar";
 import { HeroSection } from "@/components/HeroSection";
@@ -20,16 +21,6 @@ import { ProductSkeleton } from "@/components/ProductSkeleton";
 import { CategoryCard } from "@/components/CategoryCard";
 import { SectionHeader } from "@/components/SectionHeader";
 import { Footer } from "@/components/Footer";
-
-// Product images
-import headphonesImg from "@/assets/products/headphones.jpg";
-import bagImg from "@/assets/products/bag.jpg";
-import watchImg from "@/assets/products/watch.jpg";
-import sunglassesImg from "@/assets/products/sunglasses.jpg";
-import sneakersImg from "@/assets/products/sneakers.jpg";
-import speakerImg from "@/assets/products/speaker.jpg";
-import perfumeImg from "@/assets/products/perfume.jpg";
-import laptopImg from "@/assets/products/laptop.jpg";
 
 const categories = [
   { name: "Electronics", icon: Smartphone, count: 1240 },
@@ -42,92 +33,56 @@ const categories = [
   { name: "Gifts", icon: Gift, count: 560 },
 ];
 
-const products: Product[] = [
-  {
-    id: 1,
-    name: "Premium Wireless Headphones",
-    price: 299.99,
-    originalPrice: 349.99,
-    image: headphonesImg,
-    rating: 4.8,
-    reviews: 234,
-    badge: "sale",
-  },
-  {
-    id: 2,
-    name: "Artisan Leather Messenger Bag",
-    price: 189.0,
-    image: bagImg,
-    rating: 4.9,
-    reviews: 156,
-    badge: "new",
-  },
-  {
-    id: 3,
-    name: "Minimalist Gold Watch",
-    price: 459.0,
-    originalPrice: 599.0,
-    image: watchImg,
-    rating: 4.7,
-    reviews: 89,
-    badge: "sale",
-  },
-  {
-    id: 4,
-    name: "Designer Aviator Sunglasses",
-    price: 175.0,
-    image: sunglassesImg,
-    rating: 4.6,
-    reviews: 312,
-    badge: "trending",
-  },
-  {
-    id: 5,
-    name: "Classic White Sneakers",
-    price: 129.99,
-    image: sneakersImg,
-    rating: 4.8,
-    reviews: 567,
-  },
-  {
-    id: 6,
-    name: "Smart Home Speaker",
-    price: 199.0,
-    originalPrice: 249.0,
-    image: speakerImg,
-    rating: 4.5,
-    reviews: 423,
-    badge: "sale",
-  },
-  {
-    id: 7,
-    name: "Luxury Eau de Parfum",
-    price: 145.0,
-    image: perfumeImg,
-    rating: 4.9,
-    reviews: 178,
-    badge: "new",
-  },
-  {
-    id: 8,
-    name: "Ultra-Thin Laptop Pro",
-    price: 1299.0,
-    originalPrice: 1499.0,
-    image: laptopImg,
-    rating: 4.7,
-    reviews: 234,
-    badge: "trending",
-  },
-];
-
 const Index = () => {
   const { isAuthenticated } = useAuth();
   const navigate = useNavigate();
+  const [products, setProducts] = useState<Product[]>([]);
   const [isLoading, setIsLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
 
+  // Fetch real products from backend
   useEffect(() => {
-    const timer = setTimeout(() => setIsLoading(false), 1000);
-    return () => clearTimeout(timer);
+    const fetchProducts = async () => {
+      try {
+        setIsLoading(true);
+        const response = await api.getProducts();
+
+        if (response.success) {
+          // Transform backend data to match frontend Product interface
+          const transformedProducts = response.products.data.map(
+            (item: any) => ({
+              id: item.id,
+              name: item.name,
+              price: parseFloat(item.price),
+              originalPrice: item.compare_price
+                ? parseFloat(item.compare_price)
+                : undefined,
+              image:
+                item.images && item.images.length > 0
+                  ? item.images[0]
+                  : "https://images.unsplash.com/photo-1505740420928-5e560c06d30e?w=500&q=80",
+              rating: parseFloat(item.rating) || 4.5,
+              reviews: item.reviews_count || 0,
+              badge: item.is_featured ? "trending" : undefined,
+            }),
+          );
+
+          setProducts(transformedProducts);
+          setError(null);
+        } else {
+          setError("Failed to load products");
+        }
+      } catch (err) {
+        console.error("Error fetching products:", err);
+        setError(
+          "Could not connect to backend. Make sure it's running on port 8000.",
+        );
+      } finally {
+        setIsLoading(false);
+      }
+    };
+
+    fetchProducts();
   }, []);
 
   const handleClaimOffer = () => {
@@ -179,16 +134,39 @@ const Index = () => {
             action={{ label: "View All Products", href: "#" }}
           />
 
+          {/* Error Message */}
+          {error && (
+            <div className="mb-6 p-4 bg-destructive/10 border border-destructive/30 rounded-xl text-destructive">
+              <p className="font-medium">⚠️ {error}</p>
+              <p className="text-sm mt-1">
+                Check that your Laravel backend is running:{" "}
+                <code>php artisan serve</code>
+              </p>
+            </div>
+          )}
+
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
             {isLoading
               ? [...Array(8)].map((_, i) => <ProductSkeleton key={i} />)
-              : products.map((product, index) => (
-                  <ProductCard
-                    key={product.id}
-                    product={product}
-                    index={index}
-                  />
-                ))}
+              : products.length > 0
+                ? products.map((product, index) => (
+                    <ProductCard
+                      key={product.id}
+                      product={product}
+                      index={index}
+                    />
+                  ))
+                : !error && (
+                    <div className="col-span-full text-center py-12">
+                      <p className="text-muted-foreground">
+                        No products found. Run database seeder to add test
+                        products.
+                      </p>
+                      <code className="text-sm bg-secondary px-3 py-1 rounded mt-2 inline-block">
+                        php artisan migrate:fresh --seed
+                      </code>
+                    </div>
+                  )}
           </div>
         </div>
       </section>
